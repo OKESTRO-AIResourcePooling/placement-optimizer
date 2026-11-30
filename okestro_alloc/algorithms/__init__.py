@@ -5,9 +5,9 @@
 알고리즘 모듈은 KEY(실행 이름), NAME, SCHEDULER(schedulerName), SUMMARY 와
 schedule(state, pods, cfg) -> Plan 을 가진다. 준비 작업이 필요하면 warmup() 을 둔다.
 """
-from . import milp, util
+from . import milp, priority, util
 
-ALGORITHMS = [util, milp]
+ALGORITHMS = [util, milp, priority]
 BY_KEY = {a.KEY: a for a in ALGORITHMS}
 BY_SCHEDULER = {a.SCHEDULER: a for a in ALGORITHMS}
 
