@@ -11,6 +11,8 @@ Kubernetes 다중 스케줄러 방식으로 동작하며, 작업마다 자원할
 
 「AI반도체 컴퓨팅 자원분해 및 자원풀링 기술 개발」 과제에서 자원 풀의 AI반도체를 작업에 나누어 주는 제어 평면의 할당 결정 부분입니다.
 
+이 저장소는 과제 컨소시엄(주관 오케스트로 AGI와 참여기관)의 공동 연구개발 성과물입니다. 참여기관과 역할은 [조직 소개](https://github.com/OKESTRO-AIResourcePooling)에 정리되어 있습니다.
+
 - **성능지표 「자원할당 알고리즘 종류」** (1단계 1종 이상, 2단계 3종 이상): 활용률 최대화·MILP 배치 최적화·우선순위 선점의 3종을 Kubernetes 스케줄러로 구현하고, 정상 할당 여부를 확인하는 시험 도구를 함께 둡니다.
 - **LLM 학습·추론 작업 배치**: 작업 크기, 파이프라인 작업 간 통신 비용, GPU 메모리 제한을 함께 반영하는 혼합 정수 계획 배치.
 - **이기종 AI반도체 간 마이그레이션**: 노드 유지보수 때의 대피 계획과 노드 간 사용률 재균형 계획.
@@ -220,7 +222,7 @@ pytest -q
 
 ---
 
-**English.** Resource allocation for AI accelerator (GPU/NPU) clusters, developed in a Korean national R&D project on AI semiconductor resource disaggregation and pooling (IITP, RS-2025-02220502).
+**English.** Resource allocation for AI accelerator (GPU/NPU) clusters, developed in a Korean national R&D project on AI semiconductor resource disaggregation and pooling (IITP, RS-2025-02220502). It is a joint research and development result of the project consortium led by OKESTRO AGI.
 (1) `okestro-allocator`, a Kubernetes multi-scheduler that selects an allocation algorithm by `schedulerName`: weighted utilization scoring, a MILP placement model (minimizing the per-accelerator load of the busiest node plus communication cost under CPU, memory, accelerator-count and GPU-memory constraints; OR-Tools or a built-in branch and bound), and priority-based preemption, with an algorithm registry in a ConfigMap.
 (2) A certification test harness that submits the same job bundle per algorithm and verifies the resulting placements read back from the cluster, with a KWOK-based rehearsal cluster.
 (3) Standard-library planners for LLM job placement (branch and bound over memory, slot and communication costs) and for heterogeneous migration, node-maintenance evacuation and utilization rebalancing.
