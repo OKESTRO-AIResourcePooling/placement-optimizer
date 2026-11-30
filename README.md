@@ -128,6 +128,22 @@ for st in plan.steps:
 print(plan.summary())
 ```
 
+### 명령행 도구
+
+배치·대피·재균형 계획은 JSON 입력으로도 구할 수 있습니다(`examples/`에 입력 예). `pip install -e .` 뒤에는 `okestro-plan` 명령으로도 실행합니다.
+
+```bash
+python3 -m okestro_alloc.planning place     examples/place.json --text
+python3 -m okestro_alloc.planning evacuate  examples/evacuate.json --text          # --node n2 로 대피 노드 지정
+python3 -m okestro_alloc.planning rebalance examples/rebalance.json               # JSON 출력
+```
+
+```
+이동 2건 (라이브 1, 중단 1, 종류 변경 0) · 옮기지 못함: i3
+  i1: n1 -> n2 (live) same accelerator, same zone
+  i2: n1 -> n4 (cold) same accelerator, remote zone
+```
+
 ## 테스트
 
 ```bash

@@ -1,0 +1,14 @@
+{
+ "evacuate": "n1",
+ "instances": [
+  {"name": "i1", "node": "n1", "accel_kind": "gpu", "accel": 2, "mem_mib": 40000, "compatible": ["gpu", "npu"], "priority": 0},
+  {"name": "i2", "node": "n1", "accel_kind": "gpu", "accel": 1, "mem_mib": 20000, "priority": 1, "live_capable": false},
+  {"name": "i3", "node": "n1", "accel_kind": "gpu", "accel": 4, "mem_mib": 80000, "priority": 2}
+ ],
+ "nodes": [
+  {"name": "n1", "accel_kind": "gpu", "accel_free": 0, "mem_free_mib": 0, "zone": "z1"},
+  {"name": "n2", "accel_kind": "gpu", "accel_free": 2, "mem_free_mib": 60000, "zone": "z1"},
+  {"name": "n3", "accel_kind": "npu", "accel_free": 4, "mem_free_mib": 80000, "zone": "z2"},
+  {"name": "n4", "accel_kind": "gpu", "accel_free": 1, "mem_free_mib": 30000, "zone": "z2"}
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "comm_rate": 0.01,
+ "jobs": [
+  {"name": "pipe-0", "mem_mib": 30000, "compute": 1.0, "group": "pipe", "comm_mib": 500},
+  {"name": "pipe-1", "mem_mib": 30000, "compute": 1.0, "group": "pipe", "comm_mib": 500},
+  {"name": "pipe-2", "mem_mib": 30000, "compute": 1.0, "group": "pipe", "comm_mib": 500},
+  {"name": "serve-0", "mem_mib": 20000, "compute": 0.5},
+  {"name": "serve-1", "mem_mib": 20000, "compute": 0.5},
+  {"name": "train-x", "mem_mib": 45000, "compute": 2.0}
+ ],
+ "nodes": [
+  {"name": "gpu-a", "mem_mib": 96000, "slots": 4, "cost_per_compute": 1.0},
+  {"name": "gpu-b", "mem_mib": 96000, "slots": 4, "cost_per_compute": 1.2},
+  {"name": "npu-c", "mem_mib": 64000, "slots": 4, "cost_per_compute": 1.5}
+ ]
+}

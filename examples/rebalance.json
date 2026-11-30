@@ -1,0 +1,14 @@
+{
+ "target_spread": 0.2,
+ "accel_total": {"h1": 4, "h2": 4},
+ "instances": [
+  {"name": "j0", "node": "h1", "accel_kind": "gpu", "accel": 1, "mem_mib": 10000},
+  {"name": "j1", "node": "h1", "accel_kind": "gpu", "accel": 1, "mem_mib": 10000},
+  {"name": "j2", "node": "h1", "accel_kind": "gpu", "accel": 1, "mem_mib": 10000},
+  {"name": "j3", "node": "h1", "accel_kind": "gpu", "accel": 1, "mem_mib": 10000}
+ ],
+ "nodes": [
+  {"name": "h1", "accel_kind": "gpu", "accel_free": 0, "mem_free_mib": 10000},
+  {"name": "h2", "accel_kind": "gpu", "accel_free": 4, "mem_free_mib": 100000}
+ ]
+}
