@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: LGPL-3.0-or-later
+# Copyright (C) 2025-2026 OKESTRO AGI Co., Ltd. (오케스트로 AGI 주식회사)
+#
+# 오케스트로 자원할당 스케줄러 (Kubernetes 제어 평면 구성요소) 실행 스크립트
+#   제어 노드에서 실행한다. kubectl 이 클러스터 관리자 권한으로 동작해야 한다.
+#
+#   ./okestro-allocator start      백그라운드로 시작 (로그: logs/allocator.log)
+#   ./okestro-allocator stop       종료
+#   ./okestro-allocator restart    다시 시작
+#   ./okestro-allocator status     실행 여부
+#   ./okestro-allocator log [N]    로그 끝 N줄 (기본 40)
+#   ./okestro-allocator run        포그라운드 실행 (Ctrl+C로 종료)
+set -euo pipefail
+cd "$(dirname "$0")"
+[ -f conf/env.local ] && . conf/env.local
+PY=./.venv/bin/python
+[ -x "$PY" ] || PY=python3
+PIDF=run/allocator.pid
+LOG=logs/allocator.log
+alive() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
+
+start() {
+  if alive; then echo "[okestro-allocator] 이미 실행 중 (PID $(cat "$PIDF"))"; return 0; fi
+  mkdir -p run logs
+  touch "$LOG"
+  local from=$(( $(wc -c < "$LOG") + 1 ))
+  PYTHONUNBUFFERED=1 nohup "$PY" -m okestro_alloc.allocator >> "$LOG" 2>&1 &
+  echo $! > "$PIDF"
+  # 알고리즘 등록이 끝날 때까지 기다린다 (MILP 솔버를 처음 불러올 때는 수십 초가 걸릴 수 있다)
+  local i=0
+  while alive && ! tail -c "+$from" "$LOG" | grep -q '\[시작\]'; do
+    i=$((i + 1))
+    [ "$i" -eq 6 ] && echo "[okestro-allocator] 알고리즘 준비 중… (MILP 솔버를 처음 불러올 때는 수십 초가 걸립니다)"
+    [ "$i" -ge 360 ] && break
+    sleep 0.5
+  done
+  if alive && tail -c "+$from" "$LOG" | grep -q '\[시작\]'; then
+    echo "[okestro-allocator] 시작 (PID $(cat "$PIDF"), 로그 $LOG)"
+  else
+    echo "[okestro-allocator] 시작 실패"; tail -n 20 "$LOG"; exit 1
+  fi
+}
+stop() {
+  if ! alive; then echo "[okestro-allocator] 실행 중이 아님"; rm -f "$PIDF"; return 0; fi
+  kill "$(cat "$PIDF")"
+  for _ in $(seq 1 50); do alive || break; sleep 0.2; done
+  alive && kill -9 "$(cat "$PIDF")" 2>/dev/null || true
+  rm -f "$PIDF"; echo "[okestro-allocator] 종료"
+}
+case "${1:-}" in
+  start)   start ;;
+  stop)    stop ;;
+  restart) stop; start ;;
+  status)  if alive; then echo "[okestro-allocator] 실행 중 (PID $(cat "$PIDF"))"; else echo "[okestro-allocator] 실행 중이 아님"; exit 1; fi ;;
+  log)     tail -n "${2:-40}" "$LOG" ;;
+  run)     exec env PYTHONUNBUFFERED=1 "$PY" -m okestro_alloc.allocator ;;
+  *) sed -n '5,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac
