@@ -1,0 +1,9 @@
+{
+  "_설명": "AI반도체로 취급할 Kubernetes 확장 리소스. 디바이스 플러그인이 노드에 등록한 리소스 이름과, 모델·메모리 정보를 담은 노드 라벨 이름을 적는다.",
+  "accelerators": [
+    {"resource": "nvidia.com/gpu", "kind": "GPU", "productLabel": "nvidia.com/gpu.product", "memoryLabel": "nvidia.com/gpu.memory"},
+    {"resource": "furiosa.ai/rngd", "kind": "NPU", "productLabel": "furiosa.ai/npu.product", "defaultProduct": "RNGD"}
+  ],
+  "weights": {"accelerator": 0.6, "cpu": 0.2, "memory": 0.2},
+  "milp": {"commWeight": 1.0}
+}
