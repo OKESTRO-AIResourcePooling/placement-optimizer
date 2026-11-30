@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "placement-optimizer"
+version = "2.0.0"
+description = "Kubernetes multi-scheduler with weighted scoring, MILP and priority preemption for AI accelerators, plus LLM job placement and heterogeneous migration planning"
+readme = "README.md"
+license = { text = "LGPL-3.0-or-later" }
+authors = [{ name = "OKESTRO AGI Co., Ltd." }]
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["ai-accelerator", "resource-pooling", "kubernetes-scheduler", "milp", "npu", "gpu"]
+classifiers = [
+    "License :: OSI Approved :: GNU Lesser General Public License v3 or later (LGPLv3+)",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Distributed Computing",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+milp = ["ortools>=9.8"]
+
+[project.urls]
+Homepage = "https://github.com/OKESTRO-AIResourcePooling/placement-optimizer"
+
+[tool.setuptools.packages.find]
+include = ["okestro_alloc*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
