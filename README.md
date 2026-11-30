@@ -3,6 +3,10 @@
 AI반도체(GPU·NPU) 클러스터를 위한 **자원할당 스케줄러**와 **작업 배치·마이그레이션 계획 도구**입니다.
 Kubernetes 다중 스케줄러 방식으로 동작하며, 작업마다 자원할당 알고리즘을 골라 노드에 배치합니다.
 
+[![CI](https://github.com/OKESTRO-AIResourcePooling/placement-optimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/OKESTRO-AIResourcePooling/placement-optimizer/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-LGPL--3.0-blue.svg)](COPYING.LESSER)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)
+
 ## 1. 자원할당 스케줄러 (`okestro_alloc`)
 
 Kubernetes 다중 스케줄러 방식입니다. 작업(파드)의 `spec.schedulerName`으로 알고리즘을 고르면, 스케줄러가 대기 파드를 찾아
@@ -31,6 +35,15 @@ pip install -e ".[milp]"          # OR-Tools (선택). 없으면 내장 분기�
 
 MILP 모델에서 최적해가 여러 개일 때 하나를 고르는 함수는 `okestro_alloc.algorithms.milp.set_tie_break(fn)`으로 넘길 수 있습니다.
 기본값은 없으며 솔버가 준 최적해를 그대로 씁니다. 이 단계의 기능은 이후 버전에서 공개할 예정이며 같은 자리(확장 지점)에 들어갑니다.
+
+## 테스트
+
+```bash
+pip install -e ".[dev]"
+pytest -q
+```
+
+테스트는 합성 클러스터 객체와 가짜 kubectl을 써서 Kubernetes 클러스터 없이 돌아갑니다. OR-Tools가 설치되어 있으면 OR-Tools 경로도 함께 확인합니다.
 
 ## 라이선스
 
