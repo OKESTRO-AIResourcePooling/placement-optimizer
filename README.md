@@ -106,6 +106,28 @@ p = solve_placement(jobs, nodes, comm_rate=0.01)
 print(p.assignment, p.cost, p.exec_cost, p.comm_cost, p.optimal)
 ```
 
+## 4. 이기종 마이그레이션·대피·재균형 계획 (`okestro_alloc.planning.migration`)
+
+노드 유지보수·장애 때 그 노드에서 실행 중인 인스턴스(학습·추론 작업)를 다른 노드로 옮기는 대피 계획과,
+노드 간 가속기 사용률 편차를 줄이는 재균형 계획을 세웁니다.
+
+- 인스턴스: 현재 가속기 종류, 필요 가속기 수·메모리, 실행 가능한 가속기 종류(GPU 전용 또는 GPU·NPU 모두 가능), 우선순위, 무중단(라이브) 이동 가능 여부
+- 노드: 가속기 종류, 여유 가속기·메모리, 네트워크 영역(zone), 유지보수 여부
+- 대피(`plan_evacuation`): 우선순위가 높고 큰 인스턴스부터 놓되 같은 종류 가속기 노드를 먼저, 그다음 같은 영역을 선호한다. 종류가 바뀌거나 라이브 이동이 안 되면 중단(cold) 이동으로 표시하고, 옮기지 못한 인스턴스는 `stranded`로 따로 보고한다
+- 재균형(`plan_rebalance`): 사용률이 가장 높은 노드에서 가장 낮은 노드로 라이브 이동 가능한 작은 인스턴스부터 옮기며, 편차가 목표(`target_spread`) 이내가 되거나 최대 이동 수에 이르면 멈춘다
+
+```python
+from okestro_alloc.planning import Instance, NodeCapacity, plan_evacuation
+
+inst = [Instance("i1", "n1", "gpu", 2, 40000, compatible=("gpu", "npu"), priority=0),
+        Instance("i2", "n1", "gpu", 1, 20000, priority=1, live_capable=False)]
+caps = [NodeCapacity("n1", "gpu", 0, 0, "z1"), NodeCapacity("n2", "gpu", 2, 60000, "z1"), NodeCapacity("n3", "npu", 4, 80000, "z2")]
+plan = plan_evacuation(inst, caps, "n1")
+for st in plan.steps:
+    print(st.instance, st.src, "->", st.dst, st.mode, st.reason)
+print(plan.summary())
+```
+
 ## 테스트
 
 ```bash
