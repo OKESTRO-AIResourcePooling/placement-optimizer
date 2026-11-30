@@ -87,6 +87,23 @@ MILP 모델에서 최적해가 여러 개일 때 하나를 고르는 함수는 `
 | 작업 묶음 | 실제 GPU 수·메모리에 맞는지. `check`가 작업마다 놓을 수 있는 노드가 있는지 알려 준다 |
 | 컨테이너 이미지 | 작업 노드에서 `registry.k8s.io/pause:3.10`을 받을 수 있는지 (외부망이 없으면 미리 넣어 둔다) |
 
+### 리허설 (실제 AI반도체 서버 없이)
+
+`dev/kwok-cluster.sh`가 [KWOK](https://github.com/kubernetes-sigs/kwok)으로 리허설용 클러스터를 만듭니다. kube-apiserver·etcd·컨트롤러는 실제 Kubernetes v1.35이고,
+노드와 kubelet만 흉내 냅니다(`dev/nodes.yaml`: 제어 노드 1대, GPU·NPU 작업 노드 1대, GPU 2개 작업 노드 1대). 스케줄러와 시험 도구는 실제 클러스터와 같은 API로 동작합니다.
+
+```bash
+dev/kwok-cluster.sh up                       # kwokctl·kubectl 필요 (PATH 또는 dev/bin/)
+dev/kwok-cluster.sh env > conf/env.local     # 시험 도구·스케줄러가 이 클러스터를 쓰게 한다
+SKIP_ORTOOLS=1 ./alloc-algo-test.sh setup
+./alloc-algo-test.sh all
+./alloc-algo-test.sh clean && ./okestro-allocator stop && dev/kwok-cluster.sh down
+```
+
+리허설 클러스터에서 실행하면 `check`·`run`·`report` 출력에 "KWOK 가짜 노드 (리허설용 클러스터)" 표시가 붙습니다.
+리허설에서는 알고리즘 3종 모두 정상 할당으로 판정되었습니다(가짜 노드 기준이며, 실제 AI반도체 서버에서 잰 값이 아닙니다).
+`dev/kwok-stages.yaml`은 KWOK 기본 Stage(Apache-2.0)에서 Job 파드를 곧바로 완료 처리하는 단계만 뺀 것입니다.
+
 ## 3. LLM 작업 배치 계획 (`okestro_alloc.planning.milp_placement`)
 
 LLM 학습·추론 작업을 GPU·NPU 노드에 배치할 때 작업 크기(필요 가속기 메모리·연산량), 같은 파이프라인 작업을 다른 노드에 둘 때 생기는 통신 비용,

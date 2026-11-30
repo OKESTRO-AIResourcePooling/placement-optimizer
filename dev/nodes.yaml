@@ -1,0 +1,62 @@
+# 리허설용 가짜 노드 (KWOK). 제어 노드 1대와 작업 노드 2대(GPU·NPU 혼합 1대, GPU 2개 1대)의 예시 구성이다.
+# 실제 시험 클러스터에서는 쓰지 않는다. 실제 노드는 kubelet·디바이스 플러그인이 같은 정보를 등록한다.
+apiVersion: v1
+kind: Node
+metadata:
+  name: pool-mgmt-01
+  annotations: {kwok.x-k8s.io/node: fake, node.alpha.kubernetes.io/ttl: "0"}
+  labels:
+    kubernetes.io/hostname: pool-mgmt-01
+    kubernetes.io/os: linux
+    kubernetes.io/arch: amd64
+    node-role.kubernetes.io/control-plane: ""
+spec:
+  taints:
+    - {key: node-role.kubernetes.io/control-plane, effect: NoSchedule}
+status:
+  allocatable: {cpu: "32", memory: 128Gi, pods: "110"}
+  capacity: {cpu: "32", memory: 128Gi, pods: "110"}
+  nodeInfo: {architecture: amd64, operatingSystem: linux, osImage: "Ubuntu 22.04.5 LTS", kubeletVersion: v1.35.9, kubeProxyVersion: v1.35.9, containerRuntimeVersion: "containerd://2.1.4", kernelVersion: "5.15.0-161-generic"}
+  phase: Running
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: pool-gpu-npu-01
+  annotations: {kwok.x-k8s.io/node: fake, node.alpha.kubernetes.io/ttl: "0"}
+  labels:
+    kubernetes.io/hostname: pool-gpu-npu-01
+    kubernetes.io/os: linux
+    kubernetes.io/arch: amd64
+    node-role.kubernetes.io/worker: ""
+    nvidia.com/gpu.present: "true"
+    nvidia.com/gpu.product: NVIDIA-RTX-PRO-6000-Blackwell
+    nvidia.com/gpu.count: "1"
+    nvidia.com/gpu.memory: "97887"
+    furiosa.ai/npu.product: RNGD
+    furiosa.ai/npu.count: "1"
+status:
+  allocatable: {cpu: "64", memory: 512Gi, pods: "110", nvidia.com/gpu: "1", furiosa.ai/rngd: "1"}
+  capacity: {cpu: "64", memory: 512Gi, pods: "110", nvidia.com/gpu: "1", furiosa.ai/rngd: "1"}
+  nodeInfo: {architecture: amd64, operatingSystem: linux, osImage: "Ubuntu 22.04.5 LTS", kubeletVersion: v1.35.9, kubeProxyVersion: v1.35.9, containerRuntimeVersion: "containerd://2.1.4", kernelVersion: "5.15.0-161-generic"}
+  phase: Running
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: pool-gpu-01
+  annotations: {kwok.x-k8s.io/node: fake, node.alpha.kubernetes.io/ttl: "0"}
+  labels:
+    kubernetes.io/hostname: pool-gpu-01
+    kubernetes.io/os: linux
+    kubernetes.io/arch: amd64
+    node-role.kubernetes.io/worker: ""
+    nvidia.com/gpu.present: "true"
+    nvidia.com/gpu.product: NVIDIA-GeForce-RTX-4090
+    nvidia.com/gpu.count: "2"
+    nvidia.com/gpu.memory: "24564"
+status:
+  allocatable: {cpu: "32", memory: 256Gi, pods: "110", nvidia.com/gpu: "2"}
+  capacity: {cpu: "32", memory: 256Gi, pods: "110", nvidia.com/gpu: "2"}
+  nodeInfo: {architecture: amd64, operatingSystem: linux, osImage: "Ubuntu 22.04.5 LTS", kubeletVersion: v1.35.9, kubeProxyVersion: v1.35.9, containerRuntimeVersion: "containerd://2.1.4", kernelVersion: "5.15.0-161-generic"}
+  phase: Running
