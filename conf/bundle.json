@@ -1,0 +1,13 @@
+{
+  "_설명": "시험용 작업 묶음. 알고리즘마다 같은 묶음을 제출한다. extra는 우선순위 선점 확인용으로 나중에 추가 제출하는 작업이다.",
+  "namespace": "alloc-test",
+  "image": "registry.k8s.io/pause:3.10",
+  "priorityClasses": {"alloc-high": 1000, "alloc-mid": 500, "alloc-low": 100},
+  "jobs": [
+    {"name": "train-a", "kind": "학습", "priorityClass": "alloc-low",  "cpu": "8", "memory": "64Gi", "accel": {"nvidia.com/gpu": 1},  "gpuMemGiB": 20, "size": 8},
+    {"name": "train-b", "kind": "학습", "priorityClass": "alloc-low",  "cpu": "8", "memory": "48Gi", "accel": {"nvidia.com/gpu": 1},  "gpuMemGiB": 16, "size": 6, "commGroup": "pipe-b", "commCost": 3},
+    {"name": "infer-a", "kind": "추론", "priorityClass": "alloc-high", "cpu": "4", "memory": "16Gi", "accel": {"nvidia.com/gpu": 1},  "gpuMemGiB": 8,  "size": 2, "commGroup": "pipe-b", "commCost": 3},
+    {"name": "infer-b", "kind": "추론", "priorityClass": "alloc-high", "cpu": "4", "memory": "16Gi", "accel": {"furiosa.ai/rngd": 1}, "size": 1}
+  ],
+  "extra": {"name": "infer-c", "kind": "추론", "priorityClass": "alloc-high", "cpu": "4", "memory": "16Gi", "accel": {"nvidia.com/gpu": 1}, "gpuMemGiB": 8, "size": 2}
+}

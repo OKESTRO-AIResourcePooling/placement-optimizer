@@ -36,6 +36,57 @@ pip install -e ".[milp]"          # OR-Tools (선택). 없으면 내장 분기�
 MILP 모델에서 최적해가 여러 개일 때 하나를 고르는 함수는 `okestro_alloc.algorithms.milp.set_tie_break(fn)`으로 넘길 수 있습니다.
 기본값은 없으며 솔버가 준 최적해를 그대로 씁니다. 이 단계의 기능은 이후 버전에서 공개할 예정이며 같은 자리(확장 지점)에 들어갑니다.
 
+## 2. 공인시험 재현 도구: 자원할당 알고리즘 종류 (`alloc_test`)
+
+성능지표 「자원할당 알고리즘 종류」(1단계 1종 이상, 2단계 3종 이상)를 확인하는 시험 도구입니다.
+같은 AI 작업 묶음을 알고리즘마다 실제 클러스터에 제출하고, 클러스터에 남은 배치 결과를 시험 도구가 kubectl로 직접 읽어 검증·비교한 뒤
+정상 할당이 확인된 알고리즘 수로 판정합니다. 스케줄러(제품)와 시험 도구는 분리되어 있으며, 시험 도구는 작업을 제출하고 결과를 읽기만 합니다.
+
+```bash
+./alloc-algo-test.sh setup          # 최초 1회: OR-Tools 설치(선택), 시험 네임스페이스·우선순위 클래스 생성, 스케줄러 시작
+./alloc-algo-test.sh check          # 클러스터 노드·AI반도체·작업 묶음·스케줄러 확인
+./alloc-algo-test.sh algos          # 제어 평면에 등록된 자원할당 알고리즘
+./alloc-algo-test.sh run util       # 활용률 최대화로 할당
+./alloc-algo-test.sh run milp       # MILP 배치 최적화로 할당
+./alloc-algo-test.sh run priority   # 우선순위 선점으로 할당 (우선순위가 높은 작업 추가 제출 포함)
+./alloc-algo-test.sh report         # 비교·판정
+```
+
+시험용 작업 묶음(`conf/bundle.json`)은 학습 2개·추론 2개와, 우선순위 선점을 확인할 때 추가로 제출하는 추론 1개입니다.
+작업은 Kubernetes Job으로 제출하며 컨테이너는 요청한 자원을 점유만 하는 `pause` 이미지입니다(할당 알고리즘 시험이므로 AI 연산은 하지 않습니다).
+
+| 작업 | 유형 | 우선순위 | CPU | 메모리 | AI반도체 | GPU 메모리 | 작업 크기 | 통신 그룹 |
+|---|---|---:|---:|---:|---|---:|---:|---|
+| train-a | 학습 | 100 | 8 | 64Gi | GPU 1 | 20 GiB | 8 | - |
+| train-b | 학습 | 100 | 8 | 48Gi | GPU 1 | 16 GiB | 6 | pipe-b |
+| infer-a | 추론 | 1000 | 4 | 16Gi | GPU 1 | 8 GiB | 2 | pipe-b |
+| infer-b | 추론 | 1000 | 4 | 16Gi | NPU 1 | - | 1 | - |
+| infer-c (추가) | 추론 | 1000 | 4 | 16Gi | GPU 1 | 8 GiB | 2 | - |
+
+알고리즘마다 아래 검증을 모두 통과하면 정상 할당으로 보고, 정상 할당이 확인된 알고리즘이 판정기준(1종) 이상이면 충족입니다.
+
+| 검증 항목 | 내용 |
+|---|---|
+| 노드 자원 용량 초과 없음 | 모든 노드에서 배치된 파드의 요청 합계 ≤ 할당 가능량 (시험 도구가 클러스터 상태에서 다시 계산) |
+| 작업 제약 충족 | 요청한 종류의 AI반도체가 있는 노드에 놓였고, GPU 메모리가 요구량 이상 |
+| 선택한 알고리즘으로 배치됨 | 파드의 schedulerName과 스케줄러 결정 기록이 선택한 알고리즘과 같음 |
+| 작업 전부 할당 | 제출한 작업 묶음이 모두 노드에 배치되어 실행 중 (우선순위 선점은 추가 작업 제출 전 묶음 기준) |
+
+알고리즘별 규칙 검증은 이후 버전에서 공개할 예정이며, `alloc_test.cli.register_rule_check(알고리즘, 함수)`로 등록하는 같은 자리(확장 지점)에 들어갑니다.
+
+- `run`은 시작할 때 시험 네임스페이스(`alloc-test`)의 이전 작업을 지웁니다. 마지막 `run`의 작업은 클러스터에 남아 있어 `kubectl get pods -n alloc-test -o wide`로 볼 수 있고, `clean`으로 지웁니다.
+- 결과 파일: `results/{check,algos,util,milp,priority,report}.json` (경로는 `ALLOC_RESULTS`로 바꿀 수 있음).
+- 요구 환경: Python 3.10 이상, kubectl(파드 바인딩·삭제, 네임스페이스·PriorityClass·ConfigMap 생성 권한). OR-Tools는 선택 사항이며, 외부망이 없는 서버는 `SKIP_ORTOOLS=1 ./alloc-algo-test.sh setup`으로 내장 해법을 씁니다.
+
+실제 클러스터에 배치할 때 확인할 것:
+
+| 항목 | 내용 |
+|---|---|
+| AI반도체 리소스 이름 | 디바이스 플러그인이 등록한 이름이 `conf/accelerators.json`과 같은지 (`kubectl describe node`의 Allocatable) |
+| GPU 모델·메모리 라벨 | `nvidia.com/gpu.product`, `nvidia.com/gpu.memory`(MiB). 없으면 GPU 메모리 조건은 건너뛴다 |
+| 작업 묶음 | 실제 GPU 수·메모리에 맞는지. `check`가 작업마다 놓을 수 있는 노드가 있는지 알려 준다 |
+| 컨테이너 이미지 | 작업 노드에서 `registry.k8s.io/pause:3.10`을 받을 수 있는지 (외부망이 없으면 미리 넣어 둔다) |
+
 ## 테스트
 
 ```bash

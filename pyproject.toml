@@ -26,7 +26,7 @@ milp = ["ortools>=9.8"]
 Homepage = "https://github.com/OKESTRO-AIResourcePooling/placement-optimizer"
 
 [tool.setuptools.packages.find]
-include = ["okestro_alloc*"]
+include = ["okestro_alloc*", "alloc_test*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
