@@ -46,3 +46,10 @@ def test_rebalance_stops_within_target_spread():
     inst = [Instance("a", "h1", "gpu", 1, 100)]
     rb = plan_rebalance(inst, [NodeCapacity("h1", "gpu", 3, 1000), NodeCapacity("h2", "gpu", 4, 1000)], {"h1": 4, "h2": 4}, target_spread=0.3)
     assert rb.steps == []
+
+
+def test_rebalance_keeps_input_and_reports_pre_move_utilization():
+    inst = [Instance(f"j{i}", "h1", "gpu", 1, 10000, (), 1) for i in range(4)]
+    rb = plan_rebalance(inst, [NodeCapacity("h1", "gpu", 0, 10000), NodeCapacity("h2", "gpu", 4, 100000)], {"h1": 4, "h2": 4})
+    assert [i.node for i in inst] == ["h1"] * 4                    # 입력 인스턴스는 그대로
+    assert [st.reason for st in rb.steps] == ["rebalance 100% vs 0%", "rebalance 75% vs 25%"]

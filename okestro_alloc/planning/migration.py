@@ -103,8 +103,8 @@ def plan_rebalance(instances: Sequence[Instance], nodes: Sequence[NodeCapacity],
     caps = {n.name: NodeCapacity(**vars(n)) for n in nodes}
     plan = MigrationPlan()
     by_node: Dict[str, List[Instance]] = {}
-    for i in instances:
-        by_node.setdefault(i.node, []).append(i)
+    for i in instances:                                   # 입력 인스턴스는 바꾸지 않는다 (복사본에서 위치를 갱신)
+        by_node.setdefault(i.node, []).append(Instance(**vars(i)))
 
     def util(n: str) -> float:
         t = accel_total.get(n, 0)
@@ -123,6 +123,7 @@ def plan_rebalance(instances: Sequence[Instance], nodes: Sequence[NodeCapacity],
         if not movable:
             break
         inst = movable[0]
+        before = f"rebalance {util(hi):.0%} vs {util(lo):.0%}"     # 이동 전 사용률 (이동을 결정한 근거)
         caps[hi].accel_free += inst.accel
         caps[hi].mem_free_mib += inst.mem_mib
         caps[lo].accel_free -= inst.accel
@@ -130,5 +131,5 @@ def plan_rebalance(instances: Sequence[Instance], nodes: Sequence[NodeCapacity],
         by_node[hi].remove(inst)
         by_node.setdefault(lo, []).append(inst)
         inst.node = lo
-        plan.steps.append(MigrationStep(inst.name, hi, lo, "live", caps[lo].accel_kind != inst.accel_kind, f"rebalance {util(hi):.0%} vs {util(lo):.0%}"))
+        plan.steps.append(MigrationStep(inst.name, hi, lo, "live", caps[lo].accel_kind != inst.accel_kind, before))
     return plan
