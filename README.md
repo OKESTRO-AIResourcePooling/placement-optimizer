@@ -87,6 +87,25 @@ MILP 모델에서 최적해가 여러 개일 때 하나를 고르는 함수는 `
 | 작업 묶음 | 실제 GPU 수·메모리에 맞는지. `check`가 작업마다 놓을 수 있는 노드가 있는지 알려 준다 |
 | 컨테이너 이미지 | 작업 노드에서 `registry.k8s.io/pause:3.10`을 받을 수 있는지 (외부망이 없으면 미리 넣어 둔다) |
 
+## 3. LLM 작업 배치 계획 (`okestro_alloc.planning.milp_placement`)
+
+LLM 학습·추론 작업을 GPU·NPU 노드에 배치할 때 작업 크기(필요 가속기 메모리·연산량), 같은 파이프라인 작업을 다른 노드에 둘 때 생기는 통신 비용,
+노드별 메모리 한도와 동시 작업 슬롯을 함께 고려해 총비용(실행 비용 + 통신 비용)을 최소화하는 배치를 구합니다. 외부 솔버 없이 표준 라이브러리만 씁니다.
+
+- 결정 변수는 작업 j를 노드 n에 두는 이진 변수, 제약은 각 작업 정확히 한 노드·노드별 메모리 합 ≤ 용량·동시 작업 수 ≤ 슬롯
+- 실행 비용 = 연산량 × 노드 종류별 실행 비용 계수(느린 가속기일수록 큼), 통신 비용 = 같은 그룹인데 노드가 다른 작업 쌍마다 min(통신량) × 단가
+- 해법: 메모리가 큰 작업부터 분기하는 분기한정법. 실행 비용 하한과 이미 확정된 쌍의 통신 비용으로 가지를 치고, 같은 그룹을 같은 노드에 모으는 first-fit-decreasing 초기해로 상계를 잡는다
+- 탐색 노드 상한(`max_nodes`)을 넘으면 현재 최선해를 근사해로 돌려주고 `optimal=False`로 표시한다
+
+```python
+from okestro_alloc.planning import Job, Node, solve_placement
+
+jobs = [Job("p0", 30000, 1.0, "pipe", 500), Job("p1", 30000, 1.0, "pipe", 500), Job("s0", 20000, 0.5)]
+nodes = [Node("gpu-a", 96000, slots=4, cost_per_compute=1.0), Node("npu-c", 64000, slots=4, cost_per_compute=1.5)]
+p = solve_placement(jobs, nodes, comm_rate=0.01)
+print(p.assignment, p.cost, p.exec_cost, p.comm_cost, p.optimal)
+```
+
 ## 테스트
 
 ```bash
