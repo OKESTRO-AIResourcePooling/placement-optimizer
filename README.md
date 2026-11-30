@@ -7,6 +7,14 @@ Kubernetes 다중 스케줄러 방식으로 동작하며, 작업마다 자원할
 [![License](https://img.shields.io/badge/license-LGPL--3.0-blue.svg)](COPYING.LESSER)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 
+## 과제에서의 자리
+
+「AI반도체 컴퓨팅 자원분해 및 자원풀링 기술 개발」 과제에서 자원 풀의 AI반도체를 작업에 나누어 주는 제어 평면의 할당 결정 부분입니다.
+
+- **성능지표 「자원할당 알고리즘 종류」** (1단계 1종 이상, 2단계 3종 이상): 활용률 최대화·MILP 배치 최적화·우선순위 선점의 3종을 Kubernetes 스케줄러로 구현하고, 정상 할당 여부를 확인하는 시험 도구를 함께 둡니다.
+- **LLM 학습·추론 작업 배치**: 작업 크기, 파이프라인 작업 간 통신 비용, GPU 메모리 제한을 함께 반영하는 혼합 정수 계획 배치.
+- **이기종 AI반도체 간 마이그레이션**: 노드 유지보수 때의 대피 계획과 노드 간 사용률 재균형 계획.
+
 ## 1. 자원할당 스케줄러 (`okestro_alloc`)
 
 Kubernetes 다중 스케줄러 방식입니다. 작업(파드)의 `spec.schedulerName`으로 알고리즘을 고르면, 스케줄러가 대기 파드를 찾아
@@ -161,6 +169,30 @@ python3 -m okestro_alloc.planning rebalance examples/rebalance.json             
   i2: n1 -> n4 (cold) same accelerator, remote zone
 ```
 
+## 모듈
+
+| 모듈 | 내용 |
+|---|---|
+| `okestro_alloc.model` | Kubernetes 자원 수량 해석, 노드·파드 보기, 여유 자원 계산, 공통 배치 조건 |
+| `okestro_alloc.kube` | kubectl 호출 (조회, apply, Binding API, 이벤트) |
+| `okestro_alloc.algorithms.util` | 활용률 최대화 가중 스코어링 |
+| `okestro_alloc.algorithms.milp` | MILP 배치 최적화 (OR-Tools 또는 내장 분기한정법), 동점 해 정리 확장 지점 |
+| `okestro_alloc.algorithms.priority` | 우선순위 기반 선점 |
+| `okestro_alloc.allocator` | 다중 스케줄러 본체, 알고리즘 등록부(ConfigMap)와 생존 신호 |
+| `okestro_alloc.planning.milp_placement` | LLM 작업 배치 분기한정 최적화 |
+| `okestro_alloc.planning.migration` | 이기종 마이그레이션·대피·재균형 계획 |
+| `okestro_alloc.planning.__main__` | 배치 계획 명령행 도구 (`okestro-plan`) |
+| `alloc_test` | 공인시험 재현 도구 (자원할당 알고리즘 종류), 규칙 검증 확장 지점 |
+
+## 프로그램 등록
+
+2026년 한국저작권위원회 프로그램 등록(저작권자 오케스트로 AGI 주식회사)
+
+| 등록 명칭 | 모듈 |
+|---|---|
+| AI반도체 자원분해·풀링용 혼합 정수 계획법(MILP) 기반 LLM 작업 배치 최적화 모듈 v2.0 | `okestro_alloc/planning/milp_placement.py` |
+| AI반도체 자원분해·풀링용 이기종 AI반도체 간 인스턴스 마이그레이션 및 노드 유지보수 대피 계획 수립 모듈 v2.0 | `okestro_alloc/planning/migration.py` |
+
 ## 테스트
 
 ```bash
@@ -173,8 +205,22 @@ pytest -q
 ## 라이선스
 
 [GNU LGPL v3.0 이상](COPYING.LESSER) (GPL v3.0 본문은 [COPYING](COPYING)).
+과제의 공개 방침은 LGPL-3.0을 바탕으로 하고, 네트워크 서비스로 쓰는 구성 요소의 조건은 AGPL-3.0([LICENSES/AGPL-3.0-or-later.txt](LICENSES/AGPL-3.0-or-later.txt))으로 보완하는 것입니다.
+이 저장소에는 네트워크 서비스로 동작하는 구성 요소가 없어 아래와 같이 적용합니다. 유료 서비스로 활용하려면 별도로 협의해 주세요.
+
+| 파일 | 라이선스 |
+|---|---|
+| `okestro_alloc/`, `alloc_test/`, 셸 스크립트, `conf/`, `examples/`, `tests/`, `dev/kwok-cluster.sh`, `dev/nodes.yaml` | LGPL-3.0-or-later |
+| `dev/kwok-stages.yaml` | KWOK 기본 Stage를 고친 것, Apache-2.0 ([LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt)) |
 
 ## 사사
 
 이 소프트웨어는 2025년도 정부(과학기술정보통신부)의 재원으로 정보통신기획평가원의 지원을 받아 수행된 연구의 결과물입니다.
 (RS-2025-02220502, AI반도체 컴퓨팅 자원분해 및 자원풀링 기술 개발)
+
+---
+
+**English.** Resource allocation for AI accelerator (GPU/NPU) clusters, developed in a Korean national R&D project on AI semiconductor resource disaggregation and pooling (IITP, RS-2025-02220502).
+(1) `okestro-allocator`, a Kubernetes multi-scheduler that selects an allocation algorithm by `schedulerName`: weighted utilization scoring, a MILP placement model (minimizing the per-accelerator load of the busiest node plus communication cost under CPU, memory, accelerator-count and GPU-memory constraints; OR-Tools or a built-in branch and bound), and priority-based preemption, with an algorithm registry in a ConfigMap.
+(2) A certification test harness that submits the same job bundle per algorithm and verifies the resulting placements read back from the cluster, with a KWOK-based rehearsal cluster.
+(3) Standard-library planners for LLM job placement (branch and bound over memory, slot and communication costs) and for heterogeneous migration, node-maintenance evacuation and utilization rebalancing.
