@@ -9,30 +9,41 @@ from . import PREFIX
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-_BIN = {"Ki": 2**10, "Mi": 2**20, "Gi": 2**30, "Ti": 2**40, "Pi": 2**50}
-_DEC = {"k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15}
+_BIN = {"Ki": 2**10, "Mi": 2**20, "Gi": 2**30, "Ti": 2**40, "Pi": 2**50, "Ei": 2**60}
+_DEC = {"k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15, "E": 1e18}
+
+
+def _number(text, kind, q):
+    """접미사를 뗀 수 부분을 실수로 바꾼다. 해석할 수 없거나 음수·무한대이면 원래 값과 함께 ValueError 를 낸다."""
+    try:
+        v = float(text)
+    except ValueError:
+        raise ValueError(f"{kind} 수량을 해석할 수 없다: {q!r}") from None
+    if v != v or v in (float("inf"), float("-inf")) or v < 0:
+        raise ValueError(f"{kind} 수량은 0 이상의 유한한 값이어야 한다: {q!r}")
+    return v
 
 
 def cpu_milli(q):
     """Kubernetes CPU 수량 → 밀리코어."""
     s = str(q).strip()
     if s.endswith("m"):
-        return int(round(float(s[:-1])))
-    return int(round(float(s) * 1000))
+        return int(round(_number(s[:-1], "CPU", q)))
+    return int(round(_number(s, "CPU", q) * 1000))
 
 
 def mem_bytes(q):
-    """Kubernetes 메모리 수량 → 바이트."""
+    """Kubernetes 메모리 수량 → 바이트 (이진 접미사 Ki~Ei, 십진 접미사 k~E, 지수 표기 지원)."""
     s = str(q).strip()
     for suf, mul in _BIN.items():
         if s.endswith(suf):
-            return int(float(s[:-2]) * mul)
+            return int(_number(s[:-2], "메모리", q) * mul)
     for suf, mul in _DEC.items():
         if s.endswith(suf):
-            return int(float(s[:-1]) * mul)
+            return int(_number(s[:-1], "메모리", q) * mul)
     if s.endswith("m"):
-        return int(float(s[:-1]) / 1000)
-    return int(float(s))
+        return int(_number(s[:-1], "메모리", q) / 1000)
+    return int(_number(s, "메모리", q))
 
 
 def quantity(res, q):

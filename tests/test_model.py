@@ -17,6 +17,32 @@ def test_mem_bytes(q, expect):
     assert mem_bytes(q) == expect
 
 
+@pytest.mark.parametrize("q,expect", [("1Ti", 2**40), ("1Pi", 2**50), ("1Ei", 2**60), ("1.5Gi", 3 * 2**29),
+                                      ("1T", 10**12), ("1P", 10**15), ("2E", 2 * 10**18), ("1e3", 1000),
+                                      ("12e6", 12 * 10**6), ("1500m", 1), (" 64Mi ", 64 * 2**20), (0, 0)])
+def test_mem_bytes_suffixes_and_exponent(q, expect):
+    assert mem_bytes(q) == expect
+
+
+@pytest.mark.parametrize("q,expect", [("0.1", 100), ("1e-3", 1), ("250.4m", 250), (" 2 ", 2000), ("0", 0)])
+def test_cpu_milli_fraction_and_exponent(q, expect):
+    assert cpu_milli(q) == expect
+
+
+@pytest.mark.parametrize("q", ["", "abc", "1Xi", "Gi", "-1", "-2Gi", "inf", "nan"])
+def test_mem_bytes_rejects_invalid(q):
+    with pytest.raises(ValueError, match="메모리 수량") as e:
+        mem_bytes(q)
+    assert repr(q) in str(e.value)
+
+
+@pytest.mark.parametrize("q", ["", "two", "m", "-500m", "1.5x"])
+def test_cpu_milli_rejects_invalid(q):
+    with pytest.raises(ValueError, match="CPU 수량") as e:
+        cpu_milli(q)
+    assert repr(q) in str(e.value)
+
+
 def test_quantity_by_resource():
     assert quantity("cpu", "250m") == 250
     assert quantity("memory", "1Ki") == 1024
