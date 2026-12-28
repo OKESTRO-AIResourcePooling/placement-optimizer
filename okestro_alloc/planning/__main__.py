@@ -44,7 +44,14 @@ def evacuate(doc, node=None):
     target = node or doc.get("evacuate")
     if not target:
         raise ValueError("대피할 노드가 없습니다 (입력의 evacuate 또는 --node)")
-    plan = plan_evacuation(_build(Instance, doc["instances"], "instances"), _build(NodeCapacity, doc["nodes"], "nodes"), target)
+    instances = _build(Instance, doc["instances"], "instances")
+    nodes = _build(NodeCapacity, doc["nodes"], "nodes")
+    known = {n.name for n in nodes} | {i.node for i in instances}      # 용량 정보 없이 인스턴스만 있는 노드도 대피할 수 있다
+    if target not in known:
+        raise ValueError(f"대피할 노드 {target!r} 이(가) 입력에 없음 (입력의 노드: {', '.join(sorted(known)) or '없음'})")
+    if not any(i.node == target for i in instances):
+        print(f"안내: 노드 {target!r} 에 옮길 인스턴스가 없음", file=sys.stderr)
+    plan = plan_evacuation(instances, nodes, target)
     return {"evacuate": target, "steps": [asdict(s) for s in plan.steps], "stranded": plan.stranded,
             "downtime_instances": plan.downtime_instances, "summary": plan.summary()}
 

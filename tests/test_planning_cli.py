@@ -33,6 +33,34 @@ def test_evacuate_text_and_override(capsys, tmp_path):
     assert code == 0 and json.loads(out)["evacuate"] == "n2"
 
 
+def test_evacuate_unknown_node_is_error(capsys, tmp_path):
+    ex = os.path.join(EX, "evacuate.json")
+    code, out, err = run(capsys, "evacuate", ex, "--node", "n9")
+    assert code == 2 and out == "" and "'n9'" in err and "n1, n2, n3, n4" in err
+    with open(ex, encoding="utf-8") as f:
+        doc = json.load(f)
+    doc["evacuate"] = "n8"                                             # 입력 파일의 evacuate 도 같은 검사를 거친다
+    p = tmp_path / "e.json"
+    p.write_text(json.dumps(doc))
+    code, _, err = run(capsys, "evacuate", str(p))
+    assert code == 2 and "'n8'" in err
+
+
+def test_evacuate_node_without_instances_gives_notice(capsys):
+    code, out, err = run(capsys, "evacuate", os.path.join(EX, "evacuate.json"), "--node", "n3")
+    assert code == 0 and json.loads(out)["steps"] == [] and "옮길 인스턴스가 없음" in err
+
+
+def test_evacuate_node_known_only_from_instances(capsys, tmp_path):
+    with open(os.path.join(EX, "evacuate.json"), encoding="utf-8") as f:
+        doc = json.load(f)
+    doc["nodes"] = [n for n in doc["nodes"] if n["name"] != "n1"]
+    p = tmp_path / "e.json"
+    p.write_text(json.dumps(doc))
+    code, out, err = run(capsys, "evacuate", str(p))
+    assert code == 0 and err == "" and json.loads(out)["summary"]["moves"] == 2
+
+
 def test_rebalance_json(capsys):
     code, out, _ = run(capsys, "rebalance", os.path.join(EX, "rebalance.json"))
     r = json.loads(out)
